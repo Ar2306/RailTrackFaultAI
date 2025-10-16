@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RailSafe - Detection Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+      * {
+        font-family: "Inter", sans-serif;
+      }
+      .gradient-bg {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        border-radius: 1.5rem;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .fade-in {
+        animation: fadeIn 0.8s ease-in-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .glow-text {
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 700;
+      }
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+      }
+      .info-item {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 1rem;
+        padding: 1rem;
+        text-align: center;
+      }
+      .info-value {
+        font-weight: 700;
+        font-size: 1.5rem;
+        color: #00c6ff;
+      }
+      .info-label {
+        font-size: 0.9rem;
+        color: #aaa;
+        margin-top: 0.25rem;
+      }
+      .recommendation-list li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .btn-primary {
+        @apply gradient-bg text-white px-6 py-3 rounded-full font-semibold hover:shadow-lg transition-all duration-300;
+      }
+      .btn-outline {
+        @apply border border-gray-400 text-white px-6 py-3 rounded-full hover:bg-gray-800 transition-all duration-300;
+      }
+      .detection-item {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+      }
+      .weight-bar {
+        transition: all 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="gradient-bg shadow-lg sticky top-0 z-50">
+      <div
+        class="container mx-auto px-6 py-4 flex justify-between items-center"
+      >
+        <div class="flex items-center space-x-3">
+          <i class="fas fa-train text-white text-2xl"></i>
+          <span class="text-white text-xl font-bold">RailSafe</span>
+        </div>
+        <div class="flex space-x-6">
+          <a
+            href="{{ url_for('home') }}"
+            class="hover:text-yellow-300 font-medium"
+            >Home</a
+          >
+          <a
+            href="{{ url_for('about') }}"
+            class="hover:text-yellow-300 font-medium"
+            >About</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <section class="container mx-auto px-6 py-12 fade-in">
+      <h1 class="text-4xl md:text-5xl font-bold text-center glow-text mb-12">
+        Detection Dashboard
+      </h1>
+
+      <!-- Media Section -->
+      <div class="grid md:grid-cols-3 gap-12 mb-12">
+        <!-- Original Image -->
+        <div class="card text-center">
+          <h2 class="text-2xl font-semibold mb-4">Original Image</h2>
+          <p class="text-gray-400 text-sm mb-2">{{ original_filename }}</p>
+          <img
+            src="{{ url_for('static', filename='uploads/' + filename) }}"
+            alt="Original Image"
+            class="mx-auto rounded-xl shadow-xl border border-gray-600 max-h-64 object-cover"
+            onerror="this.src='https://via.placeholder.com/300x200/1f2937/9ca3af?text=Image+Not+Found'"
+          />
+        </div>
+
+        <!-- Roboflow Output Image -->
+        <div class="card text-center">
+          <h2 class="text-2xl font-semibold mb-4">YOLO Detection</h2>
+          <img
+            src="{{ url_for('static', filename=roboflow_image) }}"
+            alt="Roboflow Output"
+            class="mx-auto rounded-xl shadow-xl border border-gray-600 max-h-64 object-cover"
+            onerror="this.src='https://via.placeholder.com/300x200/1f2937/9ca3af?text=Roboflow+Image+Not+Found'"
+          />
+        </div>
+
+        <!-- Ensemble Result -->
+        <div class="card text-center">
+          <h2 class="text-2xl font-semibold mb-4">🤖 Ensemble AI</h2>
+          <div class="flex flex-col items-center justify-center h-64">
+            <div
+              class="text-4xl font-bold mb-2 {% if adaptive_result.label == 'Defective' %}text-red-400{% else %}text-green-400{% endif %}"
+            >
+              {{ adaptive_result.confidence }}
+            </div>
+            <div
+              class="text-lg mb-1 {% if adaptive_result.label == 'Defective' %}text-red-400{% else %}text-green-400{% endif %}"
+            >
+              {{ adaptive_result.label }}
+            </div>
+            <div class="text-sm text-gray-400 mb-3">
+              {{ adaptive_result.method }}
+            </div>
+            <div class="text-xs text-yellow-400">
+              Defect Probability: {{ adaptive_result.defect_probability }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection Results -->
+      <div class="grid md:grid-cols-2 gap-12 mb-12">
+        <!-- Roboflow Detections -->
+        <div class="card">
+          <h2 class="text-2xl font-semibold mb-4">YOLO Detections</h2>
+          {% if roboflow_detections %}
+          <div class="space-y-2">
+            {% for detection in roboflow_detections %}
+            <div class="detection-item">
+              <div class="flex justify-between items-center">
+                <div>
+                  <span class="font-semibold">Class {{ detection.class }}</span>
+                  <span class="text-sm text-gray-400 ml-2"
+                    >{{ detection.confidence }}</span
+                  >
+                </div>
+                <span class="text-blue-400 text-sm">Detected</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">
+                BBox: {{ detection.bbox|map('float')|map('round')|list }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-gray-400 text-center">
+            No objects detected by YOLO model.
+          </p>
+          {% endif %}
+        </div>
+
+        <!-- Ensemble Model Weights -->
+        <div class="card">
+          <h2 class="text-2xl font-semibold mb-4">🧠 Adaptive Model Weights</h2>
+          <div class="space-y-4">
+            {% for model, weight in adaptive_result.weights.items() %}
+            <div class="flex items-center justify-between">
+              <div class="flex-1">
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-gray-300">{{ model }}</span>
+                  <span class="text-blue-400">{{ "%.3f"|format(weight) }}</span>
+                </div>
+                <div class="w-full bg-gray-700 rounded-full h-3">
+                  <div
+                    class="weight-bar bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full transition-all duration-500"
+                    style="width: {{ (weight * 100)|int }}%"
+                    data-weight="{{ weight }}"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mt-4 p-3 bg-gray-800 rounded-lg">
+            <p class="text-sm text-gray-300 text-center">
+              <i class="fas fa-robot text-yellow-400 mr-2"></i>
+              Weights adapt based on model performance history
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classifier Results -->
+      <div class="card mb-12">
+        <h2 class="text-2xl font-semibold mb-6 text-center">
+          Classifier Confidence
+        </h2>
+
+        <!-- Individual model confidence with verdict -->
+        <div class="space-y-2 mb-4">
+          {% for model, result in classifier_results.items() %}
+          <div class="info-item flex justify-between">
+            <div class="text-left">
+              <div class="info-label">{{ model }}</div>
+              <div
+                class="text-sm {% if result.label == 'Non Defective' %}text-green-400{% else %}text-red-400{% endif %}"
+              >
+                Verdict: {{ result.label }}
+              </div>
+            </div>
+            <div class="info-value">{{ result.confidence }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Average confidence and severity -->
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-value">{{ avg_confidence }}</div>
+            <div class="info-label">Average Confidence</div>
+          </div>
+          <div class="info-item">
+            <div
+              class="info-value {% if severity_level == 'Critical' %}text-red-400 {% elif severity_level == 'High' %}text-orange-400 {% elif severity_level == 'Medium' %}text-yellow-400 {% else %}text-green-400{% endif %}"
+            >
+              {{ severity_level }}
+            </div>
+            <div class="info-label">Severity</div>
+          </div>
+          <div class="info-item">
+            <div class="info-value">
+              {% if severity_level == "Critical" %}Immediate {% elif
+              severity_level == "High" %}High {% elif severity_level == "Medium"
+              %}Moderate {% else %}Low{% endif %}
+            </div>
+            <div class="info-label">Priority</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ensemble Intelligence Section -->
+      <div class="card mb-12">
+        <h2 class="text-3xl font-bold text-center mb-6 glow-text">
+          🧠 Ensemble Learning Intelligence
+        </h2>
+
+        <div class="grid md:grid-cols-2 gap-8">
+          <!-- Ensemble Decision -->
+          <div class="text-center p-6 bg-gray-800 rounded-xl">
+            <h3 class="text-xl font-semibold mb-3 text-purple-400">
+              Adaptive Ensemble
+            </h3>
+            <div
+              class="text-4xl font-bold mb-2 {% if adaptive_result.label == 'Defective' %}text-red-400{% else %}text-green-400{% endif %}"
+            >
+              {{ adaptive_result.confidence }}
+            </div>
+            <div class="text-gray-400">Smart Weighted Prediction</div>
+            <div class="mt-4 space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-gray-400">Verdict:</span>
+                <span
+                  class="{% if adaptive_result.label == 'Defective' %}text-red-400{% else %}text-green-400{% endif %}"
+                >
+                  {{ adaptive_result.label }}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Defect Probability:</span>
+                <span class="text-yellow-400"
+                  >{{ adaptive_result.defect_probability }}</span
+                >
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Method:</span>
+                <span class="text-blue-400">{{ adaptive_result.method }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ensemble Insights -->
+          <div class="text-center p-6 bg-gray-800 rounded-xl">
+            <h3 class="text-xl font-semibold mb-3 text-green-400">
+              AI Insights
+            </h3>
+            <div class="space-y-4">
+              <div>
+                <div class="text-2xl font-bold text-white mb-1">
+                  {{ roboflow_detections|length }}
+                </div>
+                <div class="text-gray-400">Crack Detections</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-blue-400 mb-1">
+                  {{ classifier_results.values()|selectattr("label", "equalto",
+                  "Defective")|list|length }}/{{ classifier_results|length }}
+                </div>
+                <div class="text-gray-400">Defective Votes</div>
+              </div>
+              <div class="text-xs text-gray-400 mt-2">
+                <i class="fas fa-brain mr-1"></i>
+                Ensemble learns from model performance patterns
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confidence Chart -->
+      <div class="card mb-12">
+        <h3 class="text-2xl font-semibold mb-4 text-center">
+          Model Confidence Chart
+        </h3>
+        <canvas id="confidence-chart" width="400" height="200"></canvas>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card mb-12">
+        <h2 class="text-2xl font-semibold mb-6 text-center">Recommendations</h2>
+        <ul class="recommendation-list">
+          {% if severity_level == "Critical" %}
+          <li>
+            <i class="fas fa-exclamation-triangle text-red-400"></i>
+            <span class="text-red-400 font-semibold">CRITICAL:</span> Immediate
+            track inspection and shutdown required
+          </li>
+          <li>
+            <i class="fas fa-ban text-red-400"></i>
+            Suspend all train operations on this track section
+          </li>
+          <li>
+            <i class="fas fa-hard-hat text-red-400"></i>
+            Deploy emergency maintenance team immediately
+          </li>
+          {% elif severity_level == "High" %}
+          <li>
+            <i class="fas fa-exclamation-circle text-orange-400"></i>
+            Schedule inspection within 24 hours
+          </li>
+          <li>
+            <i class="fas fa-tachometer-alt text-orange-400"></i>
+            Reduce train speed on affected section
+          </li>
+          <li>
+            <i class="fas fa-tools text-orange-400"></i>
+            Plan maintenance within 48 hours
+          </li>
+          {% elif severity_level == "Medium" %}
+          <li>
+            <i class="fas fa-eye text-yellow-400"></i>
+            Monitor track condition closely
+          </li>
+          <li>
+            <i class="fas fa-calendar-check text-yellow-400"></i>
+            Schedule maintenance within next week
+          </li>
+          <li>
+            <i class="fas fa-clipboard-list text-yellow-400"></i>
+            Document findings for future reference
+          </li>
+          {% else %}
+          <li>
+            <i class="fas fa-check-circle text-green-400"></i>
+            Track condition is satisfactory
+          </li>
+          <li>
+            <i class="fas fa-calendar text-green-400"></i>
+            Continue regular maintenance schedule
+          </li>
+          <li>
+            <i class="fas fa-chart-line text-green-400"></i>
+            Monitor for any changes in condition
+          </li>
+          {% endif %}
+          <li>
+            <i class="fas fa-file-pdf text-blue-400"></i>
+            Generate detailed safety report for records
+          </li>
+        </ul>
+      </div>
+
+      <!-- Actions -->
+      <div class="text-center">
+        <a href="{{ url_for('home') }}" class="btn-outline mr-4">
+          <i class="fas fa-arrow-left mr-2"></i> Upload New Data
+        </a>
+      </div>
+    </section>
+
+    <footer class="gradient-bg text-white py-12 mt-12 text-center">
+      <div class="flex items-center justify-center space-x-3 mb-4">
+        <i class="fas fa-train text-2xl"></i>
+        <span class="text-xl font-bold">RailSafe</span>
+      </div>
+      <p class="text-gray-200 mb-4">
+        Making railways safer through AI innovation
+      </p>
+      <p class="text-gray-300 text-sm">
+        &copy; 2024 RailSafe. All rights reserved.
+      </p>
+    </footer>
+
+    <script>
+      // Chart.js with interactive tooltips
+      const ctx = document.getElementById('confidence-chart').getContext('2d');
+      const labels = [{% for model, result in classifier_results.items() %}'{{ model }}',{% endfor %}];
+      const confidences = [{% for model, result in classifier_results.items() %}{{ result.confidence|replace('%','') }},{% endfor %}];
+      const verdicts = [{% for model, result in classifier_results.items() %}'{{ result.label }}',{% endfor %}];
+      const colors = [{% for model, result in classifier_results.items() %}'{{ "rgba(34,197,94,0.6)" if result.label == "Non Defective" else "rgba(239,68,68,0.6)" }}',{% endfor %}];
+      const borderColors = [{% for model, result in classifier_results.items() %}'{{ "rgba(34,197,94,1)" if result.label == "Non Defective" else "rgba(239,68,68,1)" }}',{% endfor %}];
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Confidence (%)',
+            data: confidences,
+            backgroundColor: colors,
+            borderColor: borderColors,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const index = context.dataIndex;
+                  return `${labels[index]}: ${confidences[index]}% - ${verdicts[index]}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                color: '#9CA3AF'
+              },
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              }
+            },
+            x: {
+              ticks: {
+                color: '#9CA3AF'
+              },
+              grid: {
+                color: 'rgba(255,255,255,0.1)'
+              }
+            }
+          }
+        }
+      });
+
+      // Animate weight bars on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        const weightBars = document.querySelectorAll('.weight-bar');
+        weightBars.forEach(bar => {
+          const weight = parseFloat(bar.getAttribute('data-weight'));
+          bar.style.width = '0%';
+          setTimeout(() => {
+            bar.style.width = `${(weight * 100)}%`;
+          }, 100);
+        });
+      });
+
+      // Add hover effects to cards
+      document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+          this.style.transform = 'translateY(-5px)';
+          this.style.transition = 'all 0.3s ease';
+        });
+        card.addEventListener('mouseleave', function() {
+          this.style.transform = 'translateY(0)';
+        });
+      });
+    </script>
+  </body>
+</html>

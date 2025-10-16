@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About | RailSafe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+      * {
+        font-family: "Inter", sans-serif;
+      }
+      .gradient-bg {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      .fade-in {
+        animation: fadeIn 1s ease-in-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(15px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .glow-text {
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        border-radius: 1.5rem;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+      .card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+
+  <body class="bg-gray-900 text-white min-h-screen">
+    <!-- Navbar -->
+    <nav class="gradient-bg shadow-lg sticky top-0 z-50">
+      <div
+        class="container mx-auto px-6 py-4 flex justify-between items-center"
+      >
+        <div class="flex items-center space-x-3">
+          <i class="fas fa-train text-white text-2xl"></i>
+          <span class="text-white text-xl font-bold">RailSafe</span>
+        </div>
+        <div class="flex space-x-6">
+          <a
+            href="{{ url_for('home') }}"
+            class="hover:text-yellow-300 font-medium"
+            >Home</a
+          >
+          <a
+            href="{{ url_for('about') }}"
+            class="hover:text-yellow-300 font-medium text-yellow-300 border-b-2 border-yellow-300 pb-1"
+            >About</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <!-- About Section -->
+    <section class="container mx-auto px-6 py-16 fade-in">
+      <h1 class="text-4xl md:text-5xl font-bold text-center glow-text mb-10">
+        About RailSafe
+      </h1>
+
+      <div class="grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <p class="text-lg text-gray-300 leading-relaxed mb-6">
+            <span class="font-semibold text-blue-400">RailSafe</span> is an
+            AI-powered railway track fault detection system designed to enhance
+            train safety and prevent accidents through real-time image-based
+            analysis.
+          </p>
+          <p class="text-lg text-gray-300 leading-relaxed mb-6">
+            Our intelligent model utilizes
+            <span class="text-yellow-400">YOLO object detection</span>
+            and deep learning classifiers such as
+            <span class="text-blue-400">VGG16, ResNet50, EfficientNetB0,</span>
+            and <span class="text-blue-400">InceptionV3</span> to accurately
+            detect track defects from visual data.
+          </p>
+          <p class="text-lg text-gray-300 leading-relaxed">
+            The system automatically identifies potential issues, categorizes
+            them by severity, and generates detailed visual reports for
+            maintenance teams — revolutionizing the future of railway safety
+            through innovation.
+          </p>
+        </div>
+
+        <div class="flex justify-center">
+          <img
+            src="https://cdn.dribbble.com/users/32512/screenshots/11101849/media/2b33d2c8fdd9a5dc611f803c20d9e1bb.gif"
+            alt="AI Railway Detection Animation"
+            class="rounded-2xl shadow-2xl border border-gray-700"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Mission Cards -->
+    <section class="container mx-auto px-6 py-16 fade-in">
+      <h2 class="text-3xl font-bold text-center glow-text mb-12">
+        Our Mission
+      </h2>
+
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="card text-center">
+          <i class="fas fa-bolt text-yellow-400 text-3xl mb-4"></i>
+          <h3 class="text-xl font-semibold mb-2">Instant Fault Detection</h3>
+          <p class="text-gray-300 text-sm">
+            Quickly analyze track conditions using real-time image processing
+            and intelligent AI-based fault detection.
+          </p>
+        </div>
+
+        <div class="card text-center">
+          <i class="fas fa-shield-alt text-blue-400 text-3xl mb-4"></i>
+          <h3 class="text-xl font-semibold mb-2">Enhanced Safety</h3>
+          <p class="text-gray-300 text-sm">
+            Our models ensure proactive maintenance and reduce risks by
+            detecting potential defects before they cause harm.
+          </p>
+        </div>
+
+        <div class="card text-center">
+          <i class="fas fa-brain text-green-400 text-3xl mb-4"></i>
+          <h3 class="text-xl font-semibold mb-2">Smart Automation</h3>
+          <p class="text-gray-300 text-sm">
+            Integrating machine learning with automation for an intelligent,
+            sustainable, and future-ready railway system.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="gradient-bg text-white py-10 mt-12 text-center">
+      <div class="flex items-center justify-center space-x-3 mb-4">
+        <i class="fas fa-train text-2xl"></i>
+        <span class="text-xl font-bold">RailSafe</span>
+      </div>
+      <p class="text-gray-200 mb-3">
+        Building a smarter, safer railway network powered by AI.
+      </p>
+      <p class="text-gray-300 text-sm">
+        &copy; 2025 RailSafe. All rights reserved.
+      </p>
+    </footer>
+  </body>
+</html>
